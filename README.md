@@ -9,6 +9,7 @@ A growing collection of free, plug-and-play Liquid sections to enhance your Shop
 | `ad-sticky-text-banner` | Sticky heading over two split images with scroll effect | https://avence.shop |
 | `ad-footer` | Custom footer section | https://avence.shop |
 | `ad-about-us` | Editorial-style About Us section with hero media, founder story, sticky storytelling, balance cards, split content, and CTA | — |
+| `ad-snowflakes` | Animated snowfall overlay with customizable density, speed, size, wind, and visibility settings | — |
 
 ## 🚀 How to Install a Section
 
@@ -48,6 +49,22 @@ A premium storytelling About Us section designed for fashion, lifestyle, and bra
 - Brand story / founder story pages
 - Premium fashion and lifestyle storefronts
 - Landing pages focused on identity and storytelling
+
+### AD - Snowfall (`ad-snowflakes.liquid`)
+A lightweight snowfall overlay that draws animated snowflakes over the page without blocking clicks. It pauses in hidden tabs and automatically disables itself for visitors who prefer reduced motion.
+
+**Settings:**
+- Control snowflake density on desktop and mobile
+- Adjust fall speed, flake size, wind, opacity, and snow color
+- Add a soft shadow around flakes for visibility on light backgrounds
+- Change the snow layer position and choose where it appears
+- Enable or disable the snowfall on product and cart pages
+
+**Best for:**
+- Seasonal promotions
+- Holiday storefronts
+- Festive landing pages
+- Brand campaigns
 
 ## 🤝 Contributing
 Feel free to open an issue or PR if you'd like to add a section or improve an existing one!
