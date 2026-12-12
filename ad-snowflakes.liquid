@@ -1,0 +1,173 @@
+{%- comment -%}
+  Snowfall overlay (AVENCÉ Christmas drop).
+  Draws falling snowflakes on a fixed canvas over the page. It never blocks clicks,
+  pauses when the tab is hidden, and does not run for visitors who prefer reduced motion.
+{%- endcomment -%}
+
+{%- liquid
+  assign snow_show = true
+  if template.name == 'product' and section.settings.show_product == false
+    assign snow_show = false
+  endif
+  if template.name == 'cart' and section.settings.show_cart == false
+    assign snow_show = false
+  endif
+-%}
+{%- if snow_show -%}
+<canvas
+  id="Snowfall-{{ section.id }}"
+  class="snowfall"
+  aria-hidden="true"
+  data-count="{{ section.settings.count }}"
+  data-count-mobile="{{ section.settings.count_mobile }}"
+  data-speed="{{ section.settings.speed }}"
+  data-size="{{ section.settings.size }}"
+  data-wind="{{ section.settings.wind }}"
+  data-opacity="{{ section.settings.opacity }}"
+  data-color="{{ section.settings.color }}"
+  data-edge="{{ section.settings.edge }}"
+  {{ section.shopify_attributes }}
+></canvas>
+
+<style>
+  #Snowfall-{{ section.id }} {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: {{ section.settings.z_index }};
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #Snowfall-{{ section.id }} { display: none; }
+  }
+</style>
+
+<script>
+  (function () {
+    var canvas = document.getElementById('Snowfall-{{ section.id }}');
+    if (!canvas || !canvas.getContext) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var ctx = canvas.getContext('2d');
+    var ds = canvas.dataset;
+    var isMobile = window.matchMedia('(max-width: 749px)').matches;
+    var count = parseInt(isMobile ? ds.countMobile : ds.count, 10) || 0;
+    if (count <= 0) return;
+    var speed = (parseInt(ds.speed, 10) || 50) / 50;
+    var size = (parseInt(ds.size, 10) || 50) / 50;
+    var wind = (parseInt(ds.wind, 10) || 0) / 50;
+    var opacity = (parseInt(ds.opacity, 10) || 80) / 100;
+    var edge = (parseInt(ds.edge, 10) || 0) / 100;
+    var color = ds.color || '#ffffff';
+
+    /* One pre-drawn flake (soft core + faint shadow ring) reused for every flake. */
+    var SPR = 64;
+    var sprite = document.createElement('canvas');
+    sprite.width = SPR;
+    sprite.height = SPR;
+    var s = sprite.getContext('2d');
+    var c = SPR / 2;
+    if (edge > 0) {
+      var halo = s.createRadialGradient(c, c, c * 0.3, c, c, c);
+      halo.addColorStop(0, 'rgba(0,0,0,' + (0.3 * edge) + ')');
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      s.fillStyle = halo;
+      s.beginPath();
+      s.arc(c, c, c, 0, Math.PI * 2);
+      s.fill();
+    }
+    s.fillStyle = color;
+    s.beginPath();
+    s.arc(c, c, c * 0.42, 0, Math.PI * 2);
+    s.fill();
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = 0, h = 0, flakes = [], raf = null, last = 0;
+
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function makeFlake(randomY) {
+      var r = (Math.random() * 2.2 + 0.8) * size;
+      return {
+        x: Math.random() * w,
+        y: randomY ? Math.random() * h : -r * 4,
+        r: r,
+        vy: (Math.random() * 0.6 + 0.5) * speed * (0.6 + r / 4),
+        sway: Math.random() * Math.PI * 2,
+        swaySpeed: Math.random() * 0.01 + 0.005,
+        alpha: (Math.random() * 0.5 + 0.5) * opacity
+      };
+    }
+
+    function init() {
+      resize();
+      flakes = [];
+      for (var i = 0; i < count; i++) flakes.push(makeFlake(true));
+    }
+
+    function frame(t) {
+      var dt = last ? Math.min((t - last) / 16.67, 3) : 1;
+      last = t;
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.sway += f.swaySpeed * dt;
+        f.y += f.vy * dt;
+        f.x += (Math.sin(f.sway) * 0.4 + wind) * dt;
+        if (f.y - f.r * 2 > h) { flakes[i] = makeFlake(false); continue; }
+        if (f.x > w + 8) f.x = -8;
+        if (f.x < -8) f.x = w + 8;
+        var d = f.r * 4.8;
+        ctx.globalAlpha = f.alpha;
+        ctx.drawImage(sprite, f.x - d / 2, f.y - d / 2, d, d);
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+
+    init();
+    start();
+
+    var resizeTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 150);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stop(); else start();
+    });
+  })();
+</script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Snowfall",
+  "settings": [
+    { "type": "paragraph", "content": "Falling snow over the page. Visitors who turned on reduced motion on their device never see it." },
+    { "type": "range", "id": "count", "label": "Snowflakes on desktop", "min": 20, "max": 300, "step": 10, "default": 120 },
+    { "type": "range", "id": "count_mobile", "label": "Snowflakes on mobile", "min": 10, "max": 150, "step": 5, "default": 60 },
+    { "type": "range", "id": "speed", "label": "Fall speed", "min": 10, "max": 100, "step": 5, "default": 45 },
+    { "type": "range", "id": "size", "label": "Flake size", "min": 20, "max": 100, "step": 5, "default": 50 },
+    { "type": "range", "id": "wind", "label": "Wind", "min": -50, "max": 50, "step": 5, "default": 10, "info": "Negative blows left, positive blows right." },
+    { "type": "range", "id": "opacity", "label": "Opacity", "min": 20, "max": 100, "step": 5, "unit": "%", "default": 85 },
+    { "type": "color", "id": "color", "label": "Snow color", "default": "#ffffff" },
+    { "type": "range", "id": "edge", "label": "Soft shadow around flakes", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 40, "info": "Keeps white snow visible on light backgrounds. 0 turns it off." },
+    { "type": "range", "id": "z_index", "label": "Layer", "min": 1, "max": 100, "step": 1, "default": 3, "info": "Higher puts the snow in front of more of the page, like the header." },
+    { "type": "header", "content": "Pages" },
+    { "type": "checkbox", "id": "show_product", "label": "Show on product pages", "default": true },
+    { "type": "checkbox", "id": "show_cart", "label": "Show on cart page", "default": true }
+  ],
+  "presets": [ { "name": "Snowfall" } ]
+}
+{% endschema %}
